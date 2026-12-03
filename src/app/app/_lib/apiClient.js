@@ -199,6 +199,9 @@ export const removeServiceFromCategory = (categoryId, serviceId, serviceType) =>
 // Гости мероприятия (RSVP «Я буду») — для хоста.
 export const getEventGuests = (eventType, eventId) =>
   client.get(`/api/events/${eventType}/${eventId}/guests`).then((r) => r.data);
+// Гость (без аккаунта) подтверждает участие; guest_id — правка своей заявки.
+export const attendEvent = (eventType, eventId, data) =>
+  client.post(`/api/events/${eventType}/${eventId}/attend`, data).then((r) => r.data);
 
 // ── Бронирование номеров/авто (контракты из моб. api.js) ─────────
 // Номера отеля: GET /api/rooms/hotels/{hotelId}/rooms.

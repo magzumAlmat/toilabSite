@@ -9,7 +9,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useApp } from '../../_lib/AppContext';
 import {
   getPublicWedding, getPublicWeddingWishlist, reserveWishByUnknown,
-  getEventCategory, getPublicEventCategoryWishlist,
+  getEventCategory, getPublicEventCategoryWishlist, attendEvent,
 } from '../../_lib/apiClient';
 
 const unwrap = (res) => res?.data ?? res ?? null;
@@ -44,6 +44,34 @@ export default function PublicWishlist() {
     })();
   }, [id, isCat, loadList, t]);
 
+  // RSVP «Я приду»: заявка гостя хранится в localStorage, чтобы её можно было изменить, а не дублировать.
+  const evType = isCat ? 'eventcategory' : 'wedding';
+  const rsvpKey = `toilab_rsvp_${evType}_${id}`;
+  const [rsvp, setRsvp] = useState(null);
+  const [rsvpForm, setRsvpForm] = useState(null); // { name, count } пока форма открыта
+  const [rsvpBusy, setRsvpBusy] = useState(false);
+  useEffect(() => {
+    try { setRsvp(JSON.parse(localStorage.getItem(rsvpKey) || 'null')); } catch { /* нет заявки */ }
+  }, [rsvpKey]);
+
+  const submitRsvp = async (e) => {
+    e.preventDefault();
+    const name = rsvpForm.name.trim();
+    if (!name) return;
+    setRsvpBusy(true);
+    try {
+      const res = await attendEvent(evType, id, { name, guests_count: rsvpForm.count, guest_id: rsvp?.id });
+      const saved = res?.data || { id: rsvp?.id, name, guests_count: rsvpForm.count };
+      localStorage.setItem(rsvpKey, JSON.stringify(saved));
+      setRsvp(saved);
+      setRsvpForm(null);
+    } catch (err) {
+      alert(err.message || t('Не удалось сохранить', 'Сақтау мүмкін болмады'));
+    } finally {
+      setRsvpBusy(false);
+    }
+  };
+
   const reserve = async (wid) => {
     const name = prompt(t('Ваше имя (кто дарит):', 'Сіздің атыңыз:'));
     if (!name || !name.trim()) return;
@@ -69,6 +97,48 @@ export default function PublicWishlist() {
       <p style={{ color: '#6B5A4D', fontSize: 14, marginBottom: 18 }}>
         {t('Выберите подарок и забронируйте его, чтобы не было повторов.', 'Қайталанбас үшін сыйлықты таңдап, броньдаңыз.')}
       </p>
+
+      <div style={{ background: '#fff', border: '1px solid rgba(212,196,176,0.6)', borderRadius: 12, padding: 14, marginBottom: 18 }}>
+        {rsvpForm ? (
+          <form onSubmit={submitRsvp} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontWeight: 700, color: '#4A3F35' }}>{t('Вы придёте?', 'Келесіз бе?')}</div>
+            <input value={rsvpForm.name} onChange={(e) => setRsvpForm({ ...rsvpForm, name: e.target.value })}
+              placeholder={t('Ваше имя', 'Сіздің атыңыз')} maxLength={120} required
+              style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #D4C4B0', fontSize: 16 }} />
+            <label style={{ fontSize: 13, color: '#6B5A4D' }}>
+              {t('Сколько всего человек придёт (включая вас)', 'Барлығы неше адам келеді (өзіңізбен қоса)')}
+              <input type="number" min={1} max={50} value={rsvpForm.count}
+                onChange={(e) => setRsvpForm({ ...rsvpForm, count: e.target.value })}
+                style={{ display: 'block', marginTop: 6, width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #D4C4B0', fontSize: 16 }} />
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={() => setRsvpForm(null)}
+                style={{ flex: 1, padding: '10px', borderRadius: 999, border: '1px solid #D4C4B0', background: '#F5F0E9', color: '#4A3F35', fontWeight: 600 }}>
+                {t('Отмена', 'Болдырмау')}
+              </button>
+              <button type="submit" disabled={rsvpBusy}
+                style={{ flex: 1, padding: '10px', borderRadius: 999, border: 'none', background: '#4A3F35', color: '#F5F0E9', fontWeight: 600, opacity: rsvpBusy ? 0.6 : 1 }}>
+                {rsvpBusy ? '…' : t('Сохранить', 'Сақтау')}
+              </button>
+            </div>
+          </form>
+        ) : rsvp ? (
+          <div style={{ textAlign: 'center', color: '#2E7D4F', fontWeight: 600 }}>
+            ✓ {t('Спасибо', 'Рақмет')}, {rsvp.name}! {t('Ваше участие подтверждено', 'Қатысуыңыз расталды')} ({rsvp.guests_count} {t('чел.', 'адам')})
+            <div>
+              <button onClick={() => setRsvpForm({ name: rsvp.name, count: rsvp.guests_count })}
+                style={{ marginTop: 6, background: 'none', border: 'none', color: '#B08D57', textDecoration: 'underline', cursor: 'pointer', fontSize: 14 }}>
+                {t('Изменить мою заявку', 'Өтінімді өзгерту')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => setRsvpForm({ name: '', count: 1 })}
+            style={{ width: '100%', padding: '12px', borderRadius: 999, border: 'none', background: '#B08D57', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+            ✋ {t('Я приду — подтвердить участие', 'Мен келемін — қатысуды растау')}
+          </button>
+        )}
+      </div>
 
       {error && <div style={{ color: '#A33', background: '#FCEBEB', padding: 12, borderRadius: 10, marginBottom: 14 }}>{error}</div>}
 

@@ -262,3 +262,10 @@ export const reserveWish = (id) =>
   client.patch(`/api/wishlist/${id}/reserve`, {}).then((r) => r.data);
 export const reserveWishByUnknown = (id, name) =>
   client.patch(`/api/wishlist/${id}/reservebyunknown`, { data: { reserved_by_unknown: name } }).then((r) => r.data);
+// «Скинуться» (со-дарение): бэкенд-роут формы отвечает редиректом на свою HTML-страницу — не идём по нему.
+export const contributeWish = async (id, name) => {
+  const r = await fetch(`${API_BASE_URL}/api/weddingwishes/${id}/reserve`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }), redirect: 'manual',
+  });
+  if (r.type !== 'opaqueredirect' && !r.ok) throw new Error((await r.text()) || 'Ошибка');
+};

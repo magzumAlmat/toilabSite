@@ -8,7 +8,7 @@ const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [city, setCityState] = useState(null);
-  const [lang, setLangState] = useState('kz'); // по умолчанию казахский (как в моб. приложении)
+  const [lang, setLangState] = useState('ru'); // по умолчанию русский, как в моб. приложении (languageSlice: 'ru')
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);

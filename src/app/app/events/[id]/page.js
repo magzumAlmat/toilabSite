@@ -161,8 +161,42 @@ export default function EventDetail() {
     try {
       const newBudget = parseFloat(form.budget) || 0;
       const data = { name: form.name.trim(), date: form.date, budget: newBudget };
+      // Смена даты: брони номеров/авто и блок даты ресторана переезжают на новую дату.
+      const oldDate = String(ev?.date || '').slice(0, 10);
+      const newDate = String(form.date || '').slice(0, 10);
+      const moved = oldDate && newDate && oldDate !== newDate;
+      const rows = rowsOf(ev, isCat);
+      // В формате мастера ({ catKey, item, booking }) — для checkBookingConflicts/createBookingsForWedding.
+      const selected = rows
+        .filter((r) => r.type === 'restaurant' || (r.room_ids.length && (r.type === 'hotel' || r.type === 'transport')))
+        .map((r) => ({
+          catKey: r.type === 'restaurant' ? 'restaurants' : r.type,
+          item: itemObjs[r.wiId] || { id: r.itemId },
+          booking: r.type === 'hotel' ? { rooms: r.room_ids.map((x) => ({ id: x })), nights: r.quantity }
+            : r.type === 'transport' ? { vehicles: r.room_ids.map((x) => ({ id: x })), days: r.quantity } : undefined,
+        }));
+      if (moved && selected.length) {
+        // shortcut: многодневная бронь, сдвинутая на пересекающиеся дни, сочтётся занятой самой собой — тогда дату менять в 2 шага.
+        const conflicts = await checkBookingConflicts(selected, newDate, t);
+        if (conflicts.length) {
+          alert(`${t('Занято на выбранную дату', 'Таңдалған күні бос емес')}:\n${conflicts.join('\n')}`);
+          return;
+        }
+      }
       if (isCat) await updateEventCategory(id, data);
       else await updateWedding(id, data);
+      if (moved && selected.length) {
+        await cancelBookingsForRows(rows, oldDate);
+        for (const s of selected) {
+          if (s.catKey === 'restaurants') {
+            try { await unblockRestaurantDate(s.item.companyId || s.item.id, oldDate); } catch { /* не критично */ }
+          }
+        }
+        const failures = await createBookingsForWedding(selected, newDate, id);
+        if (failures.length) {
+          alert(`${t('Дата изменена, но не удалось забронировать', 'Күн өзгертілді, бірақ брондау мүмкін болмады')}:\n${failures.join('\n')}`);
+        }
+      }
       // Остаток — как в моб. Item3Screen: remaining_balance = budget − total_cost.
       // paid_amount с веба не редактируется (поле «Оплачено» убрано по решению владельца).
       try {

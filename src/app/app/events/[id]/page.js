@@ -165,6 +165,8 @@ export default function EventDetail() {
       const oldDate = String(ev?.date || '').slice(0, 10);
       const newDate = String(form.date || '').slice(0, 10);
       const moved = oldDate && newDate && oldDate !== newDate;
+      // Переносить можно только на сегодня и позже; старую прошедшую дату при правке названия не трогаем.
+      if (moved && newDate < new Date().toLocaleDateString('sv-SE')) { alert(t('Дата мероприятия уже прошла', 'Іс-шара күні өтіп кетті')); return; }
       const rows = rowsOf(ev, isCat);
       // В формате мастера ({ catKey, item, booking }) — для checkBookingConflicts/createBookingsForWedding.
       const selected = rows

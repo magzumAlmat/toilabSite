@@ -15,7 +15,8 @@ import { createWedding, createEventCategory, addServiceToCategory } from '../_li
 import { EVENT_TYPES, EVENT_TYPE_BY_KEY } from '../_lib/events';
 import { checkBookingConflicts, createBookingsForWedding } from '../_lib/booking';
 
-const todayISO = () => new Date().toISOString().split('T')[0];
+// Локальная дата (sv-SE = YYYY-MM-DD): toISOString() даёт UTC и до 05:00 по Алматы — вчерашний день.
+const todayISO = () => new Date().toLocaleDateString('sv-SE');
 
 export default function CartPage() {
   const { ready, isAuth, user, city, lang, t } = useApp();
@@ -38,6 +39,7 @@ export default function CartPage() {
     if (!isAuth) { router.push('/app/login'); return; }
     if (!name.trim()) { setError(t('Укажите название мероприятия', 'Іс-шара атауын көрсетіңіз')); return; }
     if (items.length === 0) { setError(t('Корзина пуста', 'Себет бос')); return; }
+    if (!date || date < todayISO()) { setError(t('Дата мероприятия уже прошла', 'Іс-шара күні өтіп кетті')); return; }
     setBusy(true); setError('');
     try {
       // Как в мастере: занятый на дату ресторан не бронируем второй раз, свободный — блокируем.
@@ -162,7 +164,7 @@ export default function CartPage() {
               </select></label>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <label style={{ ...col, flex: '1 1 160px' }}><span style={lbl}>{t('Дата', 'Күні')}</span>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inp} /></label>
+                <input type="date" value={date} min={todayISO()} onChange={(e) => setDate(e.target.value)} style={inp} /></label>
               <label style={{ ...col, flex: '1 1 120px' }}><span style={lbl}>{t('Бюджет, ₸', 'Бюджет, ₸')}</span>
                 <input type="number" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="0" style={inp} /></label>
               <label style={{ ...col, flex: '1 1 120px' }}><span style={lbl}>{t('Гостей', 'Қонақтар')}</span>

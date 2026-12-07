@@ -6,7 +6,7 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useApp } from '../../_lib/AppContext';
-import { createListing, getEntityId, uploadListingFile, uploadRoomPhoto } from '../../_lib/apiClient';
+import { createListing, getEntityId, uploadListingFile, uploadRoomPhoto, uploadVehiclePhoto } from '../../_lib/apiClient';
 import { SUPPLIER_GROUPS, GROUP_BY_KEY } from '../../_lib/supplier';
 import {
   CATEGORY_FORMS, CITY_DISTRICTS, FORM_KEYS, formatPhone, buildPayload, validate,
@@ -84,6 +84,10 @@ export default function NewListing() {
             setError(`${t('Авто', 'Көлік')} #${i + 1}: ${t('заполните', 'толтырыңыз')} «${vf.ru}»`);
             return;
           }
+          if (vf.maxLength && String(v || '').length > vf.maxLength) {
+            setError(`${t('Авто', 'Көлік')} #${i + 1}: «${vf.ru}» — ${t('не длиннее', 'ұзындығы')} ${vf.maxLength} ${t('символов', 'таңбадан аспауы керек')}`);
+            return;
+          }
         }
       }
     }
@@ -97,12 +101,17 @@ export default function NewListing() {
             setError(`${t('Номер', 'Бөлме')} #${i + 1}: ${t('заполните', 'толтырыңыз')} «${rf.ru}»`);
             return;
           }
+          if (rf.maxLength && String(v || '').length > rf.maxLength) {
+            setError(`${t('Номер', 'Бөлме')} #${i + 1}: «${rf.ru}» — ${t('не длиннее', 'ұзындығы')} ${rf.maxLength} ${t('символов', 'таңбадан аспауы керек')}`);
+            return;
+          }
         }
       }
     }
 
     setBusy(true);
     setError('');
+    let createdId = null;
     try {
       const ctx = { city, supplierId: user?.id };
       const payload = buildPayload(groupKey, values, ctx);
@@ -111,6 +120,7 @@ export default function NewListing() {
       const res = await createListing(g.create, payload);
       const id = getEntityId(res);
       if (!id) throw new Error(t('Не удалось получить ID созданной записи', 'Жазба ID алынбады'));
+      createdId = id;
 
       // Файлы — по одному (как в мобильном приложении).
       for (let i = 0; i < files.length; i++) {
@@ -134,7 +144,7 @@ export default function NewListing() {
           const vehId = getEntityId(vehRes);
           if (vehId) {
             for (let fi = 0; fi < veh.files.length; fi++) {
-              await uploadListingFile(spec.vehicles.fileSegment, vehId, veh.files[fi]);
+              await uploadVehiclePhoto(vehId, veh.files[fi]);
             }
           }
         }
@@ -177,8 +187,16 @@ export default function NewListing() {
       router.push('/app/supplier');
     } catch (err) {
       const srv = err.response?.data;
-      const detail = srv?.error || srv?.message || srv?.details?.[0]?.message;
-      setError(detail || err.message || t('Не удалось создать', 'Жасау мүмкін болмады'));
+      const detail = srv?.error || srv?.message || srv?.details?.[0]?.message || err.message;
+      // Запись уже на сервере: повторный submit создал бы дубль — уводим дозаполнять в редактирование.
+      if (createdId) {
+        sessionStorage.setItem(`toilab_partial_${groupKey}_${createdId}`,
+          `${t('Объявление создано, но часть данных не сохранилась', 'Хабарландыру жасалды, бірақ кейбір деректер сақталмады')}: ${detail}. `
+          + t('Добавьте недостающие фото, авто или номера здесь.', 'Жетіспейтін фото, көлік немесе бөлмелерді осында қосыңыз.'));
+        router.push(`/app/supplier/edit/${groupKey}/${createdId}`);
+        return;
+      }
+      setError(detail || t('Не удалось создать', 'Жасау мүмкін болмады'));
     } finally {
       setBusy(false);
       setProgress('');
@@ -367,7 +385,7 @@ function Field({ field, value, districts, onChange, t, L }) {
       <input
         type={field.type === 'number' ? 'number' : 'text'}
         inputMode={field.type === 'number' ? 'numeric' : undefined}
-        value={value || ''} placeholder={field.placeholder || ''}
+        value={value || ''} placeholder={field.placeholder || ''} maxLength={field.maxLength}
         onChange={(e) => onChange(e.target.value)} style={inp} />
     </label>
   );

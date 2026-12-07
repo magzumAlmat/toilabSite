@@ -13,7 +13,10 @@ export const CITY_DISTRICTS = {
 };
 
 // Хелпер описания поля. type: text | number | tel | textarea | select | multiselect | bool | time | district
-const f = (name, ru, kz, type = 'text', opts = {}) => ({ name, ru, kz, type, ...opts });
+// Текстовые колонки на бэкенде — VARCHAR(255): длиннее сервер отвечает 400 «Некорректный формат данных».
+const f = (name, ru, kz, type = 'text', opts = {}) => ({ name, ru, kz, type, ...(type === 'text' ? { maxLength: 255 } : {}), ...opts });
+
+const tooLongMsg = (label, max) => `«${label}» — не длиннее ${max} символов`;
 
 // Форматирование телефона как в мобильном приложении: +7 (XXX) XXX-XX-XX.
 export function formatPhone(input) {
@@ -119,7 +122,8 @@ export const CATEGORY_FORMS = {
       title: { ru: 'Номера', kz: 'Бөлмелер' },
       addLabel: { ru: 'Добавить номер', kz: 'Бөлме қосу' },
       fields: [
-        f('room_number', 'Номер / название', 'Бөлме №', 'text', { req: true }),
+        // Бэкенд отвечает 400 «Некорректный формат данных» на room_number длиннее 20 символов.
+        f('room_number', 'Номер / название', 'Бөлме №', 'text', { req: true, maxLength: 20 }),
         f('roomType', 'Тип номера (Стандарт, Люкс…)', 'Бөлме түрі', 'text', { req: true, typeOnly: true }),
         f('capacity', 'Вместимость, гостей', 'Сыйымдылығы, қонақ', 'number', { typeOnly: true }),
         f('price', 'Цена за ночь, ₸', 'Түнге бағасы, ₸', 'number', { req: true }),
@@ -390,8 +394,9 @@ export function validate(groupKey, values, files) {
   const spec = CATEGORY_FORMS[groupKey];
   if (!spec) return 'Категория не поддерживается';
   for (const field of spec.fields) {
-    if (!field.req) continue;
     const v = values[field.name];
+    if (field.maxLength && String(v ?? '').length > field.maxLength) return tooLongMsg(field.ru, field.maxLength);
+    if (!field.req) continue;
     const empty = v == null || v === '' || (Array.isArray(v) && v.length === 0);
     if (empty) return field.reqMsg || `Заполните поле «${field.ru}»`;
     if (field.type === 'tel' && !phoneValid(v)) return 'Телефон в формате +7 (XXX) XXX-XX-XX';

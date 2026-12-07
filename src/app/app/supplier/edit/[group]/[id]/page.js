@@ -80,7 +80,10 @@ export default function EditListing() {
   const [rooms, setRooms] = useState([]);
   const [removedRoomIds, setRemovedRoomIds] = useState([]);
 
-  const districts = useMemo(() => (city ? CITY_DISTRICTS[city] || [] : []), [city]);
+  // Город самой записи, а не выбранный в шапке: иначе правка переносила объявление в другой город.
+  const [itemCity, setItemCity] = useState('');
+  const listingCity = itemCity || city;
+  const districts = useMemo(() => (listingCity ? CITY_DISTRICTS[listingCity] || [] : []), [listingCity]);
   const L = (o) => (lang === 'kz' ? o.kz : o.ru);
   const setVal = (name, v) => setValues((s) => ({ ...s, [name]: v }));
 
@@ -94,6 +97,10 @@ export default function EditListing() {
         if (!item || typeof item !== 'object') throw new Error(t('Запись не найдена', 'Жазба табылмады'));
         if (!alive) return;
         setValues(initValues(spec.fields, item));
+        setItemCity(item.city || '');
+        const partialKey = `toilab_partial_${group}_${id}`;
+        const partial = sessionStorage.getItem(partialKey);
+        if (partial) { sessionStorage.removeItem(partialKey); setError(partial); }
 
         // Медиа записи (best-effort: нет файлов — пустой список).
         if (spec.fileSegment) {
@@ -124,7 +131,7 @@ export default function EditListing() {
       }
     })();
     return () => { alive = false; };
-  }, [ready, isSupplier, g, spec, id, t]);
+  }, [ready, isSupplier, g, spec, group, id, t]);
 
   // ── вложенные: хелперы ──
   const updSub = (setter, i, patch) => setter((arr) => arr.map((x, ix) => (ix === i ? { ...x, ...patch } : x)));
@@ -149,6 +156,10 @@ export default function EditListing() {
         setError(`${t('Заполните', 'Толтырыңыз')} «${L(f)}»`);
         return;
       }
+      if (f.maxLength && String(v ?? '').length > f.maxLength) {
+        setError(`«${L(f)}» — ${t('не длиннее', 'ұзындығы')} ${f.maxLength} ${t('символов', 'таңбадан аспауы керек')}`);
+        return;
+      }
     }
     for (const [list, sub, label] of [[vehicles, spec.vehicles, t('Авто', 'Көлік')], [rooms, spec.rooms, t('Номер', 'Бөлме')]]) {
       if (!sub) continue;
@@ -156,6 +167,7 @@ export default function EditListing() {
         for (const f of sub.fields) {
           const v = list[i].values[f.name];
           if (f.req && (v == null || v === '')) { setError(`${label} #${i + 1}: ${t('заполните', 'толтырыңыз')} «${L(f)}»`); return; }
+          if (f.maxLength && String(v || '').length > f.maxLength) { setError(`${label} #${i + 1}: «${L(f)}» — ${t('не длиннее', 'ұзындығы')} ${f.maxLength} ${t('символов', 'таңбадан аспауы керек')}`); return; }
         }
       }
     }
@@ -164,7 +176,7 @@ export default function EditListing() {
     setError('');
     try {
       setProgress(t('Сохранение полей…', 'Өрістер сақталуда…'));
-      await updateListing(g.upd(id), buildPayload(group, values, { city, supplierId: user?.id }));
+      await updateListing(g.upd(id), buildPayload(group, values, { city: listingCity, supplierId: user?.id }));
 
       // Медиа записи: удалить помеченные, загрузить новые (по одному, как в моб.).
       for (const fid of removedFileIds) {
@@ -426,7 +438,7 @@ function Field({ field, value, districts, onChange, t, L }) {
       <input
         type={field.type === 'number' ? 'number' : 'text'}
         inputMode={field.type === 'number' ? 'numeric' : undefined}
-        value={value || ''} placeholder={field.placeholder || ''}
+        value={value || ''} placeholder={field.placeholder || ''} maxLength={field.maxLength}
         onChange={(e) => onChange(e.target.value)} style={inp} />
     </label>
   );

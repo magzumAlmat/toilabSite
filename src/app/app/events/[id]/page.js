@@ -524,12 +524,16 @@ export default function EventDetail() {
             const gname = w.item_name || w.Good?.item_name || w.good?.item_name || w.name || t('Подарок', 'Сыйлық');
             const reserved = w.is_reserved || w.status === 'reserved' || w.reserved_by_unknown || w.reserved_by_user_id;
             const who = w.Reserver?.username || w.reserved_by_unknown;
+            const contributors = Array.isArray(w.contributors) ? w.contributors : [];
+            const busy = reserved || contributors.length > 0;
             return (
               <div key={w.id} style={{ background: '#fff', border: '1px solid rgba(212,196,176,0.6)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, color: '#4A3F35', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{gname}</div>
-                  <div style={{ fontSize: 12, color: reserved ? '#B08D57' : '#3A7' }}>
-                    {reserved ? `${t('Забронировано', 'Брондалған')}${who ? ` · ${who}` : ''}` : t('Свободно', 'Бос')}
+                  <div style={{ fontSize: 12, color: busy ? '#B08D57' : '#3A7' }}>
+                    {reserved ? `${t('Забронировано', 'Брондалған')}${who ? ` · ${who}` : ''}`
+                      : contributors.length ? `${t('Скидываются', 'Бірігіп сыйлайды')} (${contributors.length}): ${contributors.join(', ')}`
+                      : t('Свободно', 'Бос')}
                   </div>
                 </div>
                 {Number(w.cost) > 0 && <span style={{ fontSize: 13, color: '#8C7B6D', whiteSpace: 'nowrap' }}>{fmtMoney(w.cost)}</span>}

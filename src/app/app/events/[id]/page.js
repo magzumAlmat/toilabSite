@@ -360,12 +360,12 @@ export default function EventDetail() {
     }
   };
 
-  // Поделиться: готовая серверная страница приглашения (как Share.share в моб. app).
+  // Поделиться: веб-приглашение /app/wishlist/{id} (открытка: дата, место, RSVP, подарки).
+  // Свадьбу гостю бэкенд отдаёт без услуг → id ресторана кладём в ссылку (?r=).
   const shareEvent = async () => {
-    // Серверная страница-приглашение: у категорий свой адрес (Item3Screen.js:3271).
-    const url = isCat
-      ? `https://api.toilab.kz/api/eventcategorywishes/${id}`
-      : `https://api.toilab.kz/api/weddingwishes/${id}`;
+    const restId = rowsOf(ev, isCat).find((r) => r.type === 'restaurant')?.itemId;
+    const qs = isCat ? '?src=ec' : restId ? `?r=${restId}` : '';
+    const url = `${window.location.origin}/app/wishlist/${id}${qs}`;
     const shareData = { title: t('Приглашение', 'Шақыру') + (ev?.name ? ` · ${ev.name}` : ''), text: t('Список подарков', 'Сыйлықтар тізімі'), url };
     if (navigator.share) {
       try { await navigator.share(shareData); return; } catch { /* отменили — пробуем копировать */ }

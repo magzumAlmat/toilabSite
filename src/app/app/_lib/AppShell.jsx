@@ -3,10 +3,13 @@
 // Оболочка раздела /app: общая шапка MainHeader (та же, что на лендинге) +
 // контент + слим-футер. Провайдеры состояния подняты в корень (app/_ui/Providers).
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useApp } from './AppContext';
 import MainHeader from '../../_ui/MainHeader';
 
 export default function AppShell({ children }) {
+  // Приглашение для гостей — без меню сайта: своя шапка внутри страницы.
+  if ((usePathname() || '').startsWith('/app/wishlist/')) return children;
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#FAF7F2', color: '#2C2420', fontFamily: 'var(--font-ui)' }}>
       <MainHeader />

@@ -1,6 +1,10 @@
 // Серверная обёртка: title/превью ссылки-приглашения с названием мероприятия
 // (иначе мессенджеры показывают общий «Каталог услуг для тоя» из /app layout).
+import { Cormorant_Garamond } from 'next/font/google';
 import PublicWishlist from './PublicWishlist';
+
+// Шрифт открытки (с казахскими буквами — cyrillic-ext).
+const serif = Cormorant_Garamond({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], weight: ['500', '600'], display: 'swap' });
 
 const API = 'https://api.toilab.kz';
 
@@ -26,5 +30,5 @@ export async function generateMetadata({ params, searchParams }) {
 }
 
 export default function Page() {
-  return <PublicWishlist />;
+  return <PublicWishlist serif={serif.style.fontFamily} />;
 }

@@ -6,7 +6,7 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useApp } from '../../_lib/AppContext';
-import { createListing, getEntityId, uploadListingFile, uploadRoomPhoto, uploadVehiclePhoto, UPLOAD_LIMIT } from '../../_lib/apiClient';
+import { createListing, getEntityId, uploadListingFile, uploadRoomPhoto, uploadVehiclePhoto, FILE_LIMIT } from '../../_lib/apiClient';
 import { SUPPLIER_GROUPS, GROUP_BY_KEY } from '../../_lib/supplier';
 import {
   CATEGORY_FORMS, CITY_DISTRICTS, FORM_KEYS, formatPhone, buildPayload, validate,
@@ -109,12 +109,12 @@ export default function NewListing() {
       }
     }
 
-    // Видео/файлы больше лимита сервера (~1 МБ) отсекаем ДО создания записи — фото сожмутся сами.
+    // Видео/файлы больше лимита сервера (~20 МБ) отсекаем ДО создания записи — фото сожмутся сами.
     const tooBig = [...files, ...vehicles.flatMap((v) => v.files || []), ...rooms.flatMap((r) => r.files || [])]
-      .find((f) => f.size > UPLOAD_LIMIT && !f.type?.startsWith('image/'));
+      .find((f) => f.size > FILE_LIMIT && !f.type?.startsWith('image/'));
     if (tooBig) {
-      setError(t(`Файл «${tooBig.name}» (${(tooBig.size / 1048576).toFixed(1)} МБ) больше 1 МБ — сервер его не примет. Загрузите файл поменьше.`,
-        `«${tooBig.name}» файлы (${(tooBig.size / 1048576).toFixed(1)} МБ) 1 МБ-тан үлкен — сервер қабылдамайды.`));
+      setError(t(`Файл «${tooBig.name}» (${(tooBig.size / 1048576).toFixed(1)} МБ) больше 19 МБ — сервер его не примет. Загрузите файл поменьше.`,
+        `«${tooBig.name}» файлы (${(tooBig.size / 1048576).toFixed(1)} МБ) 19 МБ-тан үлкен — сервер қабылдамайды.`));
       return;
     }
 

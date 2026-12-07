@@ -6,6 +6,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
+  // Прокси /toilab-api режет тело на 10 МБ (дефолт Next) — видео до 20 МБ давали 500.
+  // Лимит = client_max_body_size 20M в nginx toilab.kz.
+  experimental: {
+    proxyClientMaxBodySize: '20mb',
+  },
   // Фиксируем корень workspace на этом проекте: в системе несколько lockfile,
   // и без этого Next может выбрать неверный корневой каталог.
   turbopack: {

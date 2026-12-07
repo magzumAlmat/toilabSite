@@ -38,7 +38,7 @@ client.interceptors.response.use(
     const message =
       error.response?.data?.message ||
       error.response?.data?.error ||
-      (error.response?.status === 413 ? 'Файл слишком большой — сервер принимает до 1 МБ' : '') ||
+      (error.response?.status === 413 ? 'Файл слишком большой — сервер принимает до 20 МБ' : '') ||
       error.message ||
       'Неизвестная ошибка';
     const wrapped = new Error(message);
@@ -90,14 +90,17 @@ export const deleteListing = (path) => client.delete(path).then((r) => r.data);
 // id созданной записи: бэкенд возвращает либо {id}, либо {data:{id}}.
 export const getEntityId = (res) => res?.id ?? res?.data?.id ?? null;
 
-// Сервер (nginx) принимает тело запроса до ~1 МБ: 1,1 МБ → 413 (замерено 2026-12-07).
+// Фото ужимаем до ~900 КБ (быстрее с телефона); лимит сервера — 20 МБ (nginx toilab.kz + прокси Next, с 2026-12-07).
 // Фото больше лимита ужимаем в браузере (≤1920px, JPEG), видео сжать нельзя — понятная ошибка.
 export const UPLOAD_LIMIT = 900 * 1024;
+// Видео/файлы: nginx toilab.kz и прокси Next принимают до 20 МБ (запас на multipart).
+export const FILE_LIMIT = 19 * 1024 * 1024;
 export async function prepareUpload(file) {
   if (!file || file.size <= UPLOAD_LIMIT) return file;
   const mb = (file.size / 1048576).toFixed(1);
   if (!file.type?.startsWith('image/')) {
-    throw new Error(`Файл «${file.name}» (${mb} МБ) больше 1 МБ — сервер его не примет. Загрузите файл поменьше.`);
+    if (file.size <= FILE_LIMIT) return file;
+    throw new Error(`Файл «${file.name}» (${mb} МБ) больше 19 МБ — сервер его не примет. Загрузите файл поменьше.`);
   }
   let bmp;
   try { bmp = await createImageBitmap(file); } catch {

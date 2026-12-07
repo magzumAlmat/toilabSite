@@ -22,7 +22,6 @@ const C = { paper: '#F5F0E9', ink: '#3A3029', soft: '#7A6A58', gold: '#B08D57', 
 const KZ_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 const KZ_DAYS = ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'];
 const clean = (v) => String(v || '').replace(/[\u200B-\u200D\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim();
-const CITY_2GIS = { 'Алматы': 'almaty', 'Астана': 'astana', 'Шымкент': 'shymkent' };
 
 // 'YYYY-MM-DD' → локальная дата (без UTC-сдвига).
 const parseYMD = (s) => {
@@ -153,7 +152,6 @@ export default function PublicWishlist({ serif = 'serif' }) {
   const days = dt ? Math.round((dt - today) / 86400000) : null;
   const left = days == null ? '' : days > 0 ? t(`через ${days} дн.`, `${days} күннен кейін`) : days === 0 ? t('сегодня', 'бүгін') : t('уже прошло', 'өтіп кетті');
   const place = venue ? [venue.name, clean(venue.address)].filter(Boolean).join(', ') : '';
-  const gisUrl = venue ? `https://2gis.kz/${CITY_2GIS[venue.city] ? CITY_2GIS[venue.city] + '/' : ''}search/${encodeURIComponent([venue.name, clean(venue.address)].filter(Boolean).join(' '))}` : '';
 
   const label = { fontSize: 11, letterSpacing: 1.6, color: C.gold, textTransform: 'uppercase', fontWeight: 500 };
   const outline = { flex: 1, textAlign: 'center', padding: '10px 8px', borderRadius: 999, border: `1px solid ${C.gold}`, color: C.goldInk, fontSize: 13, fontWeight: 500, background: 'transparent', textDecoration: 'none', cursor: 'pointer' };
@@ -207,7 +205,6 @@ export default function PublicWishlist({ serif = 'serif' }) {
               </>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-              {venue && <a href={gisUrl} target="_blank" rel="noopener noreferrer" style={outline}>{t('Маршрут в 2ГИС', '2ГИС бағыты')}</a>}
               {dt && <button onClick={() => downloadIcs({ title: ev?.name || kindLabel, ymd, location: place })} style={outline}>{t('В календарь', 'Күнтізбеге')}</button>}
             </div>
           </section>

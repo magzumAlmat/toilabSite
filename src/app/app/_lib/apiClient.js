@@ -199,6 +199,9 @@ export const removeServiceFromCategory = (categoryId, serviceId, serviceType) =>
 // Гости мероприятия (RSVP «Я буду») — для хоста.
 export const getEventGuests = (eventType, eventId) =>
   client.get(`/api/events/${eventType}/${eventId}/guests`).then((r) => r.data);
+// Гость (без аккаунта) подтверждает участие; guest_id — правка своей заявки.
+export const attendEvent = (eventType, eventId, data) =>
+  client.post(`/api/events/${eventType}/${eventId}/attend`, data).then((r) => r.data);
 
 // ── Бронирование номеров/авто (контракты из моб. api.js) ─────────
 // Номера отеля: GET /api/rooms/hotels/{hotelId}/rooms.
@@ -259,3 +262,10 @@ export const reserveWish = (id) =>
   client.patch(`/api/wishlist/${id}/reserve`, {}).then((r) => r.data);
 export const reserveWishByUnknown = (id, name) =>
   client.patch(`/api/wishlist/${id}/reservebyunknown`, { data: { reserved_by_unknown: name } }).then((r) => r.data);
+// «Скинуться» (со-дарение): бэкенд-роут формы отвечает редиректом на свою HTML-страницу — не идём по нему.
+export const contributeWish = async (id, name) => {
+  const r = await fetch(`${API_BASE_URL}/api/weddingwishes/${id}/reserve`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }), redirect: 'manual',
+  });
+  if (r.type !== 'opaqueredirect' && !r.ok) throw new Error((await r.text()) || 'Ошибка');
+};

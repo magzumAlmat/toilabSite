@@ -13,6 +13,7 @@ import { getName, getPrice, fmtMoney, trVal } from '../_lib/catalogFields';
 import { isGuestSlug, lineQty, unitCost, cartTotal, buildCartPayload, buildCartCategoryPayload, buildCartCategoryServices } from '../_lib/cart';
 import { createWedding, createEventCategory, addServiceToCategory } from '../_lib/apiClient';
 import { EVENT_TYPES, EVENT_TYPE_BY_KEY } from '../_lib/events';
+import { checkBookingConflicts, createBookingsForWedding } from '../_lib/booking';
 
 const todayISO = () => new Date().toISOString().split('T')[0];
 
@@ -39,17 +40,31 @@ export default function CartPage() {
     if (items.length === 0) { setError(t('Корзина пуста', 'Себет бос')); return; }
     setBusy(true); setError('');
     try {
+      // Как в мастере: занятый на дату ресторан не бронируем второй раз, свободный — блокируем.
+      // Номера/авто в корзине не выбираются, поэтому их броней здесь нет.
+      const selected = items.map((it) => ({ catKey: it.slug, item: it.item }));
+      const conflicts = await checkBookingConflicts(selected, date, t);
+      if (conflicts.length) {
+        setError(`${t('Занято на выбранную дату', 'Таңдалған күні бос емес')}: ${conflicts.join(', ')}`);
+        return;
+      }
+      let eventId;
       // Свадьба → weddings/addwedding; остальные типы → event-category + услуги
       // по одной (тот же контракт, что и в мастере создания мероприятия).
       if (EVENT_TYPE_BY_KEY[typeKey]?.storage === 'eventCategory') {
         const res = await createEventCategory(buildCartCategoryPayload({ name, date, budget, items, guests, typeKey }));
-        const eventId = res?.id ?? res?.data?.id;
+        eventId = res?.id ?? res?.data?.id;
         if (!eventId) throw new Error(t('Сервер не вернул id мероприятия', 'Сервер іс-шара id қайтармады'));
         for (const svc of buildCartCategoryServices(items, guests)) {
           await addServiceToCategory(eventId, svc);
         }
       } else {
-        await createWedding(buildCartPayload({ name, date, hostId: user?.id, budget, items, guests }));
+        const res = await createWedding(buildCartPayload({ name, date, hostId: user?.id, budget, items, guests }));
+        eventId = res?.id ?? res?.data?.id;
+      }
+      const failures = await createBookingsForWedding(selected, date, eventId);
+      if (failures.length) {
+        alert(`${t('Мероприятие создано, но не удалось забронировать', 'Іс-шара жасалды, бірақ брондау мүмкін болмады')}:\n${failures.join('\n')}`);
       }
       clear();
       router.push('/app/events');

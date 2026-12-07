@@ -421,10 +421,10 @@ export default function EventDetail() {
             <h1 className="tl-display" style={{ fontSize: 'clamp(22px,3.6vw,30px)', fontWeight: 800, color: 'var(--on-dark)', lineHeight: 1.1 }}>{ev.name || t('Без названия', 'Атаусыз')}</h1>
             {ev.date && <div style={{ color: 'var(--on-dark-2)', fontSize: 14, marginTop: 4 }}>{ev.date}</div>}
           </div>
-          <div style={{ display: 'flex', gap: 10, whiteSpace: 'nowrap' }}>
+          {isHost && <div style={{ display: 'flex', gap: 10, whiteSpace: 'nowrap' }}>
             <button onClick={() => setEditing((v) => !v)} style={{ background: 'rgba(255,255,255,0.14)', color: 'var(--on-dark)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 'var(--r-pill)', padding: '8px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{t('Изменить', 'Өзгерту')}</button>
             <button onClick={onDelete} style={{ background: 'rgba(255,255,255,0.12)', color: '#F3C9C0', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 'var(--r-pill)', padding: '8px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{t('Удалить', 'Жою')}</button>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -484,10 +484,10 @@ export default function EventDetail() {
                           )}
                         </div>
                         <b style={{ color: '#4A3F35', whiteSpace: 'nowrap' }}>{fmt(it.total)} ₸</b>
-                        <button onClick={() => removeItem(it, items, budget)} disabled={removingId === it.wiId}
+                        {isHost && <button onClick={() => removeItem(it, items, budget)} disabled={removingId === it.wiId}
                           title={t('Удалить', 'Жою')} style={{ border: 'none', background: 'none', color: '#A33', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>
                           {removingId === it.wiId ? '…' : '×'}
-                        </button>
+                        </button>}
                       </div>
                     );
                   })}

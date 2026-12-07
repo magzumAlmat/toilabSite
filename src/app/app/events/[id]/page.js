@@ -13,6 +13,7 @@ import {
   getEventCategory, updateEventCategory, deleteEventCategory, removeServiceFromCategory,
   updateEventCategoryTotalCost, updateEventCategoryRemainingBalance, getEventCategoryWishlist,
   addServiceToCategory, unblockRestaurantDate, getEventGuests,
+  getRoomsByHotel, getVehiclesByTransportId,
 } from '../../_lib/apiClient';
 import { fmtMoney } from '../../_lib/catalogFields';
 import { ITEM_TYPE_META, ITEM_TYPE_BY_SERVICE_TYPE, catalogItemCost, fmt } from '../../_lib/events';
@@ -63,6 +64,7 @@ export default function EventDetail() {
 
   const [ev, setEv] = useState(null);
   const [itemObjs, setItemObjs] = useState({});  // { weddingItemId: полный объект услуги }
+  const [bookedUnit, setBookedUnit] = useState({}); // { wiId: Σ цен номеров/авто за ночь/день }
   const [detail, setDetail] = useState(null);    // { type, item } — модалка «Подробнее»
   const [wishlist, setWishlist] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -122,6 +124,18 @@ export default function EventDetail() {
       } catch { return [it.wiId, null]; }
     }));
     setItemObjs(Object.fromEntries(entries));
+    // Гостиница/транспорт: цена — не у отеля/салона (там 0 или «средний чек»),
+    // а у забронированных номеров/авто (room_ids), как считает мастер (events.js bookingCost).
+    const booked = await Promise.all(rows.filter((r) => r.room_ids.length && (r.type === 'hotel' || r.type === 'transport')).map(async (r) => {
+      try {
+        const list = asArray(await (r.type === 'hotel' ? getRoomsByHotel(r.itemId) : getVehiclesByTransportId(r.itemId)));
+        const ids = new Set(r.room_ids.map(String));
+        const unit = list.filter((x) => ids.has(String(x.id)))
+          .reduce((s, x) => s + (parseFloat(r.type === 'hotel' ? x.price : (x.pricePerDay ?? x.cost ?? x.price)) || 0), 0);
+        return [r.wiId, unit];
+      } catch { return [r.wiId, null]; }
+    }));
+    setBookedUnit(Object.fromEntries(booked.filter(([, u]) => u != null)));
   }, [isCat]);
 
   const load = useCallback(async () => {
@@ -341,6 +355,7 @@ export default function EventDetail() {
   // по объекту каталога (он уже загружен для названия/«Подробнее»).
   const items = rowsOf(ev, isCat).map((r) => {
     if (Number.isFinite(r.total)) return r;
+    if (bookedUnit[r.wiId] != null) return { ...r, total: bookedUnit[r.wiId] * r.quantity };
     const obj = itemObjs[r.wiId];
     return { ...r, total: obj ? catalogItemCost(obj) * r.quantity : 0 };
   });

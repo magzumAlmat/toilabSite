@@ -20,10 +20,12 @@ const tooLongMsg = (label, max) => `«${label}» — не длиннее ${max} 
 
 // Форматирование телефона как в мобильном приложении: +7 (XXX) XXX-XX-XX.
 export function formatPhone(input) {
-  let cleaned = String(input || '').replace(/[^\d+]/g, '');
-  if (cleaned.startsWith('+')) cleaned = '+' + cleaned.replace(/\+/g, '');
-  if (!cleaned.startsWith('+7')) cleaned = '+7' + cleaned.replace(/^\+?\d*/g, '');
-  const digits = cleaned.slice(2, 12);
+  const raw = String(input || '').trim();
+  let d = raw.replace(/\D/g, '');
+  // Код страны отбрасываем: «+7…», вставленные «87001112233»/«77001112233» и первая набранная 7/8.
+  // 10 цифр без него («7001112233») — это уже сам номер, ничего не режем.
+  if (raw.startsWith('+7') || (d.length === 11 && /^[78]/.test(d)) || d === '7' || d === '8') d = d.slice(1);
+  const digits = d.slice(0, 10);
   let out = '+7';
   if (digits.length > 0) out += ' (' + digits.slice(0, 3);
   if (digits.length > 3) out += ') ' + digits.slice(3, 6);

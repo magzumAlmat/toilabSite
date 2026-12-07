@@ -162,7 +162,9 @@ export async function cancelBookingsForRows(rows, dateISO) {
     if (roomIds.size) {
       const arr = bookingsArr(await getRoomBookings(`date=${ymd}`));
       for (const b of arr) {
-        if (roomIds.has(Number(b.roomId)) && b.bookingReference && b.status !== 'cancelled') {
+        // ?date= бэкенд для номеров игнорирует (отдаёт все брони) — фильтруем по заезду сами,
+        // иначе отменились бы брони того же номера у других мероприятий.
+        if (roomIds.has(Number(b.roomId)) && String(b.checkInDate).slice(0, 10) === ymd && b.bookingReference && b.status !== 'cancelled') {
           try { await cancelRoomBooking(b.bookingReference); } catch { /* best-effort */ }
         }
       }
@@ -170,7 +172,7 @@ export async function cancelBookingsForRows(rows, dateISO) {
     if (vehicleIds.size) {
       const arr = bookingsArr(await getTransportBookings(`date=${ymd}`));
       for (const b of arr) {
-        if (vehicleIds.has(Number(b.vehicleId)) && b.bookingReference && b.status !== 'cancelled') {
+        if (vehicleIds.has(Number(b.vehicleId)) && String(b.startDate).slice(0, 10) === ymd && b.bookingReference && b.status !== 'cancelled') {
           try { await cancelTransportBooking(b.bookingReference); } catch { /* best-effort */ }
         }
       }

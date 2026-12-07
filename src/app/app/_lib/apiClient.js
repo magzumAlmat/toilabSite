@@ -38,6 +38,7 @@ client.interceptors.response.use(
     const message =
       error.response?.data?.message ||
       error.response?.data?.error ||
+      (error.response?.status === 413 ? 'Файл слишком большой — сервер принимает до 1 МБ' : '') ||
       error.message ||
       'Неизвестная ошибка';
     const wrapped = new Error(message);
@@ -89,15 +90,44 @@ export const deleteListing = (path) => client.delete(path).then((r) => r.data);
 // id созданной записи: бэкенд возвращает либо {id}, либо {data:{id}}.
 export const getEntityId = (res) => res?.id ?? res?.data?.id ?? null;
 
-// Загрузка одного файла к записи: POST /api/{segment}/{id}/files, поле "file"
-// (multipart). Content-Type не задаём — браузер сам проставит boundary.
-export const uploadListingFile = (segment, id, file) => {
+// Сервер (nginx) принимает тело запроса до ~1 МБ: 1,1 МБ → 413 (замерено 2026-12-07).
+// Фото больше лимита ужимаем в браузере (≤1920px, JPEG), видео сжать нельзя — понятная ошибка.
+export const UPLOAD_LIMIT = 900 * 1024;
+export async function prepareUpload(file) {
+  if (!file || file.size <= UPLOAD_LIMIT) return file;
+  const mb = (file.size / 1048576).toFixed(1);
+  if (!file.type?.startsWith('image/')) {
+    throw new Error(`Файл «${file.name}» (${mb} МБ) больше 1 МБ — сервер его не примет. Загрузите файл поменьше.`);
+  }
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch {
+    throw new Error(`Фото «${file.name}» не удалось обработать (формат HEIC?). Сохраните его как JPG и загрузите снова.`);
+  }
+  for (const max of [1920, 1600, 1280, 1024]) {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * k);
+    canvas.height = Math.round(bmp.height * k);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.85, 0.75, 0.6]) {
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', q));
+      if (blob && blob.size <= UPLOAD_LIMIT) {
+        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      }
+    }
+  }
+  throw new Error(`Фото «${file.name}» не удалось уменьшить до 1 МБ. Загрузите другое фото.`);
+}
+
+// POST одного файла полем "file" (multipart). Content-Type не задаём — браузер сам проставит boundary.
+const postFile = async (url, file) => {
   const fd = new FormData();
-  fd.append('file', file);
-  return client
-    .post(`/api/${segment}/${id}/files`, fd, { headers: { 'Content-Type': undefined } })
-    .then((r) => r.data);
+  fd.append('file', await prepareUpload(file));
+  return client.post(url, fd, { headers: { 'Content-Type': undefined } }).then((r) => r.data);
 };
+
+// Загрузка одного файла к записи: POST /api/{segment}/{id}/files.
+export const uploadListingFile = (segment, id, file) => postFile(`/api/${segment}/${id}/files`, file);
 
 // Создание авто для салона транспорта: POST /api/transport-vehicles.
 export const createVehicle = (data) =>
@@ -105,13 +135,7 @@ export const createVehicle = (data) =>
 
 // Фото номера гостиницы: отдельный эндпоинт (не files-сегмент), поле "file"
 // (контракт моб. Item2Screen.js:312-327).
-export const uploadRoomPhoto = (roomId, file) => {
-  const fd = new FormData();
-  fd.append('file', file);
-  return client
-    .post(`/api/rooms/rooms/${roomId}/photos`, fd, { headers: { 'Content-Type': undefined } })
-    .then((r) => r.data);
-};
+export const uploadRoomPhoto = (roomId, file) => postFile(`/api/rooms/rooms/${roomId}/photos`, file);
 
 // ── Редактирование объявления: медиа, авто, номера (контракты моб. ItemEditScreen) ──
 // Удаление файла записи/авто: DELETE /api/files/{fileId} (ItemEditScreen.js:274, :1091).
@@ -121,13 +145,7 @@ export const deleteFile = (fileId) => client.delete(`/api/files/${fileId}`).then
 export const updateVehicle = (id, data) =>
   client.put(`/api/transport-vehicles/${id}`, data).then((r) => r.data);
 export const deleteVehicle = (id) => client.delete(`/api/transport-vehicles/${id}`).then((r) => r.data);
-export const uploadVehiclePhoto = (vehicleId, file) => {
-  const fd = new FormData();
-  fd.append('file', file);
-  return client
-    .post(`/api/transport-vehicles/${vehicleId}/photos`, fd, { headers: { 'Content-Type': undefined } })
-    .then((r) => r.data);
-};
+export const uploadVehiclePhoto = (vehicleId, file) => postFile(`/api/transport-vehicles/${vehicleId}/photos`, file);
 // Номера гостиницы (ItemEditScreen.js:849-898): тип → номер; фото см. uploadRoomPhoto.
 export const createRoomType = (data) => client.post('/api/rooms/room-types', data).then((r) => r.data);
 export const createRoom = (data) => client.post('/api/rooms/rooms', data).then((r) => r.data);

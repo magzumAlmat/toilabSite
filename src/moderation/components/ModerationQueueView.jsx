@@ -26,6 +26,7 @@ import {
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SearchIcon from '@mui/icons-material/Search';
+import { getName } from '@/app/app/_lib/catalogFields';
 import {
   fetchAllEntries,
   fetchCounts,
@@ -44,8 +45,7 @@ const STATUSES = [
 ];
 
 // Отображаемые значения записи (для колонок, поиска и сортировки).
-const entryName = (e) =>
-  e.data?.name || e.data?.brand || e.data?.item_name || `#${e.id}`;
+const entryName = (e) => getName(e.data, e.data?.brand || `#${e.id}`);
 const entrySupplier = (e) => e.supplier?.fullName || e.supplier?.email || '';
 const entryCreated = (e) =>
   e.createdAt || e.data?.created_at || e.data?.createdAt || null;

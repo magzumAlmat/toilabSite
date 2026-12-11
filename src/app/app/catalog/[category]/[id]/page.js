@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useApp } from '../../../_lib/AppContext';
 import { useCart } from '../../../_lib/CartContext';
 import { CATEGORY_BY_SLUG, pick } from '../../../_lib/categories';
-import { fetchOne, getFiles } from '../../../_lib/apiClient';
+import { fetchOne, getFiles, getRoomsByHotel, getVehiclesByTransportId } from '../../../_lib/apiClient';
 import { getName, getPrice, getSpecs, FILE_SEGMENT, fileUrl, fmtMoney } from '../../../_lib/catalogFields';
 import { FadeIn } from '../../../../_ui/motion';
 
@@ -30,6 +30,7 @@ export default function ServiceDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lightboxIdx, setLightboxIdx] = useState(null);
+  const [units, setUnits] = useState([]); // авто салона / номера гостиницы — их и бронирует клиент
 
   useEffect(() => {
     if (!cat) return;
@@ -50,6 +51,12 @@ export default function ServiceDetail() {
           const arr = Array.isArray(files) ? files : (files?.data || []);
           if (active) setMedia(arr.map((f) => ({ url: fileUrl(f.path || f.url), video: f.mimetype && f.mimetype.startsWith('video') })).filter((m) => m.url));
         })
+        .catch(() => {});
+    }
+    const loadUnits = cat.slug === 'transport' ? getVehiclesByTransportId : cat.slug === 'hotels' ? getRoomsByHotel : null;
+    if (loadUnits) {
+      loadUnits(id)
+        .then((res) => { if (active) setUnits(Array.isArray(res) ? res : (res?.data || res?.rooms || [])); })
         .catch(() => {});
     }
     return () => { active = false; };
@@ -111,6 +118,39 @@ export default function ServiceDetail() {
             )}
 
             {desc && <p style={{ color: '#6B5A4D', lineHeight: 1.7, marginBottom: 20, whiteSpace: 'pre-line' }}>{desc}</p>}
+
+            {units.length > 0 && (
+              <div style={{ marginBottom: 20 }}>
+                <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>
+                  {cat.slug === 'transport' ? t('Автомобили', 'Көліктер') : t('Номера', 'Бөлмелер')}
+                </h2>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {units.map((u) => {
+                    const car = cat.slug === 'transport';
+                    const photo = Array.isArray(u.photos) && u.photos[0] ? fileUrl(u.photos[0]) : null;
+                    const title = car ? u.carName : [`${t('Номер', 'Бөлме')} ${u.room_number}`, u.roomType?.name].filter(Boolean).join(' · ');
+                    const cap = car ? u.capacity : u.roomType?.capacity;
+                    const sub = car
+                      ? [u.carType, cap && `${cap} ${t('мест', 'орын')}`, u.year, u.color].filter(Boolean).join(' · ')
+                      : [cap && `${cap} ${t('гостя', 'қонақ')}`, u.floor != null && `${u.floor} ${t('этаж', 'қабат')}`].filter(Boolean).join(' · ');
+                    const unitPrice = car ? (u.pricePerDay || u.pricePerHour) : u.price;
+                    const per = car ? (u.pricePerDay ? t('/ сутки', '/ тәулік') : t('/ час', '/ сағат')) : t('/ ночь', '/ түн');
+                    return (
+                      <div key={u.id} style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#fff', border: '1px solid rgba(212,196,176,0.5)', borderRadius: 14, padding: 10 }}>
+                        {photo
+                          ? <img src={photo} alt={title} loading="lazy" style={{ width: 88, height: 66, objectFit: 'cover', borderRadius: 10, flexShrink: 0 }} />
+                          : <div style={{ width: 88, height: 66, borderRadius: 10, background: '#F5F0E9', flexShrink: 0 }} />}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 15, overflowWrap: 'anywhere' }}>{title}</div>
+                          {sub && <div style={{ color: '#8C7B6D', fontSize: 13 }}>{sub}</div>}
+                        </div>
+                        {Number(unitPrice) > 0 && <div style={{ color: '#B08D57', fontWeight: 800, fontSize: 15, textAlign: 'right', whiteSpace: 'nowrap' }}>{fmtMoney(unitPrice)}<div style={{ fontSize: 12, fontWeight: 600, color: '#8C7B6D' }}>{per}</div></div>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {specs.length > 0 && (
               <div style={{ background: '#fff', borderRadius: 16, border: '1px solid rgba(212,196,176,0.5)', overflow: 'hidden' }}>

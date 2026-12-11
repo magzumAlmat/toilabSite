@@ -137,6 +137,7 @@ export function getSpecs(item, lang) {
   const out = [];
   const pushRow = (k, v) => {
     if (isHiddenKey(k) || v == null || v === '') return;
+    if (k === 'rating' && !Number(v)) return; // «Рейтинг 0» = оценок нет
     let value;
     let href = null;
     if (typeof v === 'boolean') value = v ? (L ? 'Иә' : 'Да') : (L ? 'Жоқ' : 'Нет');
@@ -150,6 +151,7 @@ export function getSpecs(item, lang) {
         } else {
           value = trVal(String(v), lang);
           if (String(value).length > 200) return; // длинные текстовые блобы пропускаем
+          if (k === 'duration' && /^\d+$/.test(String(v))) value = `${v} мин`; // форма хранит минуты
         }
       }
     } else return;

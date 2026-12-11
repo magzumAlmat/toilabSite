@@ -104,7 +104,7 @@ export default function SupplierCabinet() {
               </div>
               <div style={{ fontWeight: 700, fontSize: 16 }}>{listingName(item)}</div>
               {listingSub(item) && <div style={{ color: '#6B5A4D', fontSize: 14 }}>{listingSub(item)}</div>}
-              {listingPrice(item) !== '' && <div style={{ color: '#B08D57', fontWeight: 700 }}>{Number(listingPrice(item)).toLocaleString('ru-RU')} ₸</div>}
+              {Number(listingPrice(item)) > 0 && <div style={{ color: '#B08D57', fontWeight: 700 }}>{Number(listingPrice(item)).toLocaleString('ru-RU')} ₸</div>}
 
               <StatusBadge status={status} reason={item.rejectionReason} t={t} />
 

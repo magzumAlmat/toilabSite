@@ -87,12 +87,12 @@ export default function PublicWishlist({ serif = 'serif' }) {
         }
         await loadList();
       } catch (err) {
-        setError(err.message || t('Не удалось загрузить список', 'Тізімді жүктеу мүмкін болмады'));
+        setError(err.message || true); // текст переводится при выводе
       } finally {
         setLoading(false);
       }
     })();
-  }, [id, isCat, rParam, loadList, t]);
+  }, [id, isCat, rParam, loadList]); // без t: смена/подхват языка перезапускал загрузку (3 одинаковых запроса)
 
   // RSVP «Я приду»: заявка гостя хранится в localStorage, чтобы её можно было изменить, а не дублировать.
   const evType = isCat ? 'eventcategory' : 'wedding';
@@ -214,7 +214,7 @@ export default function PublicWishlist({ serif = 'serif' }) {
         <section style={{ ...section, flex: 1 }}>
           <div style={{ ...label, marginBottom: 4 }}>{t('Подарки', 'Сыйлықтар')}</div>
           <div style={{ fontSize: 13, color: C.soft, marginBottom: 6 }}>{t('Забронируйте подарок, чтобы не было повторов.', 'Қайталанбас үшін сыйлықты броньдаңыз.')}</div>
-          {error && <div role="alert" style={{ color: '#8A2A2A', background: '#FCEBEB', padding: 12, borderRadius: 10, margin: '8px 0' }}>{error}</div>}
+          {error && <div role="alert" style={{ color: '#8A2A2A', background: '#FCEBEB', padding: 12, borderRadius: 10, margin: '8px 0' }}>{error === true ? t('Не удалось загрузить список', 'Тізімді жүктеу мүмкін болмады') : error}</div>}
           {!error && items.length === 0 && <p style={{ color: C.soft, padding: '12px 0' }}>{t('Список подарков пуст.', 'Сыйлықтар тізімі бос.')}</p>}
           {items.map((w, i) => {
             const gname = w.item_name || w.Good?.item_name || w.good?.item_name || w.name || t('Подарок', 'Сыйлық');

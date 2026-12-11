@@ -1,7 +1,7 @@
 'use client';
 
 // Корзина: набранные услуги → ввод названия/даты/бюджета/гостей → создание мероприятия.
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useApp } from '../_lib/AppContext';
@@ -17,6 +17,8 @@ import { checkBookingConflicts, createBookingsForWedding } from '../_lib/booking
 
 // Локальная дата (sv-SE = YYYY-MM-DD): toISOString() даёт UTC и до 05:00 по Алматы — вчерашний день.
 const todayISO = () => new Date().toLocaleDateString('sv-SE');
+// min у даты: серверный рендер давал дату сервера/сборки, атрибут при гидрации не обновлялся.
+const noSub = () => () => {};
 
 export default function CartPage() {
   const { ready, isAuth, user, city, lang, t } = useApp();
@@ -26,6 +28,7 @@ export default function CartPage() {
   const [name, setName] = useState('');
   const [typeKey, setTypeKey] = useState('wedding');
   const [date, setDate] = useState(todayISO());
+  const today = useSyncExternalStore(noSub, todayISO, () => '');
   const [budget, setBudget] = useState('');
   const [guests, setGuests] = useState('');
   const [busy, setBusy] = useState(false);
@@ -164,7 +167,7 @@ export default function CartPage() {
               </select></label>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <label style={{ ...col, flex: '1 1 160px' }}><span style={lbl}>{t('Дата', 'Күні')}</span>
-                <input type="date" value={date} min={todayISO()} onChange={(e) => setDate(e.target.value)} style={inp} /></label>
+                <input type="date" value={date} min={today || undefined} onChange={(e) => setDate(e.target.value)} style={inp} /></label>
               <label style={{ ...col, flex: '1 1 120px' }}><span style={lbl}>{t('Бюджет, ₸', 'Бюджет, ₸')}</span>
                 <input type="number" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="0" style={inp} /></label>
               <label style={{ ...col, flex: '1 1 120px' }}><span style={lbl}>{t('Гостей', 'Қонақтар')}</span>

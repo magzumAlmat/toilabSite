@@ -2,7 +2,7 @@
 
 // Создание мероприятия. Поток: параметры (тип/название/дата/бюджет/гости) →
 // лоадер → автоподбор и калькуляция → результат (можно править вручную) → POST addwedding.
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useApp } from '../../_lib/AppContext';
@@ -29,6 +29,8 @@ const filterCity = (arr, city) => {
 };
 // Локальная дата (sv-SE = YYYY-MM-DD): toISOString() даёт UTC и до 05:00 по Алматы — вчерашний день.
 const todayISO = () => new Date().toLocaleDateString('sv-SE');
+// min у даты: серверный рендер давал дату сервера/сборки, атрибут при гидрации не обновлялся.
+const noSub = () => () => {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default function NewEvent() {
@@ -39,6 +41,7 @@ export default function NewEvent() {
   const [typeKey, setTypeKey] = useState('wedding');
   const [name, setName] = useState('');
   const [date, setDate] = useState(todayISO());
+  const today = useSyncExternalStore(noSub, todayISO, () => '');
   const [budget, setBudget] = useState('');
   const [guests, setGuests] = useState('');
   const [openCat, setOpenCat] = useState(null);
@@ -295,7 +298,7 @@ export default function NewEvent() {
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <label style={{ ...col, flex: '1 1 160px' }}><span style={lbl}>{t('Дата', 'Күні')}</span>
-            <input type="date" value={date} min={todayISO()} onChange={(e) => setDate(e.target.value)} style={inp} /></label>
+            <input type="date" value={date} min={today || undefined} onChange={(e) => setDate(e.target.value)} style={inp} /></label>
           <label style={{ ...col, flex: '1 1 120px' }}><span style={lbl}>{t('Бюджет, ₸', 'Бюджет, ₸')}</span>
             <input type="number" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="0" style={inp} /></label>
           <label style={{ ...col, flex: '1 1 120px' }}><span style={lbl}>{t('Гостей', 'Қонақтар')}</span>

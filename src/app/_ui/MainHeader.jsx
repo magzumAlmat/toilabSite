@@ -6,12 +6,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '../app/_lib/AppContext';
+import { useCart } from '../app/_lib/CartContext';
 import { CITIES } from '../app/_lib/categories';
 import AppBar from './AppBar';
 
 export default function MainHeader() {
   const { city, setCity, lang, setLang, isAuth, user, signOut } = useApp();
   const pathname = usePathname() || '';
+  const { count: cartCount } = useCart();
   const isKz = lang === 'kz';
   const displayName = user?.fullName || user?.name || (user?.email ? user.email.split('@')[0] : (isKz ? 'Профиль' : 'Профиль'));
   const initial = (displayName || '?').trim().charAt(0).toUpperCase();
@@ -19,6 +21,8 @@ export default function MainHeader() {
   const nav = [
     { href: '/app', label: isKz ? 'Басты бет' : 'Главная', active: pathname === '/app' || pathname.startsWith('/app/catalog') },
     isAuth && user?.roleId !== 2 && { href: '/app/events', label: isKz ? 'Іс-шаралар' : 'Мои мероприятия', active: pathname.startsWith('/app/events') },
+    // Корзина — единственный вход на /app/cart (ручной набор услуг); поставщику не нужна.
+    user?.roleId !== 2 && { href: '/app/cart', label: `${isKz ? 'Себет' : 'Корзина'}${cartCount ? ` (${cartCount})` : ''}`, active: pathname.startsWith('/app/cart') },
     isAuth && user?.roleId === 2 && { href: '/app/supplier', label: 'Кабинет', active: pathname.startsWith('/app/supplier') },
     { href: '/about', label: isKz ? 'Біз туралы' : 'О нас', active: pathname === '/about' },
     { href: '/contacts', label: isKz ? 'Байланыс' : 'Контакты', active: pathname === '/contacts' },

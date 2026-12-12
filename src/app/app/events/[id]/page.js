@@ -234,6 +234,7 @@ export default function EventDetail() {
 
   // Удаление услуги из мероприятия + пересчёт бюджета.
   const removeItem = async (row, items, budget) => {
+    if (!confirm(t('Убрать услугу из мероприятия?', 'Қызметті іс-шарадан алып тастау керек пе?'))) return;
     const wiId = row.wiId;
     setRemovingId(wiId);
     try {
@@ -298,6 +299,7 @@ export default function EventDetail() {
   };
 
   const removeWish = async (wid) => {
+    if (!confirm(t('Удалить подарок из списка?', 'Сыйлықты тізімнен жою керек пе?'))) return;
     try { await deleteWish(wid); setWishlist((w) => w.filter((x) => x.id !== wid)); }
     catch (err) { alert(err.message || t('Не удалось удалить', 'Жою мүмкін болмады')); }
   };

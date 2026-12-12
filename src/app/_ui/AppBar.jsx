@@ -52,20 +52,20 @@ export default function AppBar({ logoHref = '/about', nav = [], actions = null, 
         .tl-navlink:hover .tl-navline { width: 100% !important; }
         .tl-bar-desktop { display: none; }
         .tl-bar-burger { display: inline-flex; }
-        /* 1400: меню клиента (город, 6 ссылок, профиль) занимает ~1370px — уже 900 вылезало за экран */
+        /* 1400 + контейнер 1440: меню клиента (город, 6 ссылок, профиль) ~1330px, в 1200 не влезало */
         @media (min-width: 1400px) {
           .tl-bar-desktop { display: flex !important; }
           .tl-bar-burger { display: none !important; }
         }
       `}</style>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 18 }}>
+      <div style={{ maxWidth: 1440, margin: '0 auto', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 18 }}>
         <Link href={logoHref} aria-label="Toilab" style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
           <Image src="/images/logo.png" alt="Toilab" width={88} height={70} priority style={{ height: 52, width: 'auto' }} />
         </Link>
 
         {/* Десктоп: меню */}
-        <nav className="tl-bar-desktop" style={{ alignItems: 'center', gap: 28 }}>
+        <nav className="tl-bar-desktop" style={{ alignItems: 'center', gap: 22 }}>
           {nav.map((n) => <NavLink key={n.href} {...n} />)}
         </nav>
 

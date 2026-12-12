@@ -52,7 +52,8 @@ export default function AppBar({ logoHref = '/about', nav = [], actions = null, 
         .tl-navlink:hover .tl-navline { width: 100% !important; }
         .tl-bar-desktop { display: none; }
         .tl-bar-burger { display: inline-flex; }
-        @media (min-width: 900px) {
+        /* 1400: меню клиента (город, 6 ссылок, профиль) занимает ~1370px — уже 900 вылезало за экран */
+        @media (min-width: 1400px) {
           .tl-bar-desktop { display: flex !important; }
           .tl-bar-burger { display: none !important; }
         }

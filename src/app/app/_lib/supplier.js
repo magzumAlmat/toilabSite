@@ -44,5 +44,5 @@ export function flattenListings(data = {}) {
 
 // Универсальные геттеры — имена полей различаются между ресурсами.
 export const listingName = (i) => pick(i, ['name', 'companyName', 'storeName', 'salonName', 'decorationName', 'studioName', 'teamName', 'itemName', 'item_name', 'fullName', 'title'], '—');
-export const listingPrice = (i) => pick(i, ['cost', 'price', 'averageCost', 'pricePerShow', 'minPrice'], '');
+export const listingPrice = (i) => pick(i, ['cost', 'price', 'averageCost', 'pricePerShow', 'minPrice', 'pricePerHour', 'pricePerDay'], '');
 export const listingSub = (i) => pick(i, ['city', 'address', 'district'], '');

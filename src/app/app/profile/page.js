@@ -10,6 +10,8 @@ import { updateProfile, deleteAccount } from '../_lib/apiClient';
 
 // Формат телефона — как в моб. app: +7XXXXXXXXXX.
 const isValidPhone = (p) => /^\+7\d{10}$/.test(p);
+// 8XXXXXXXXXX / 7XXXXXXXXXX / XXXXXXXXXX / +7 (XXX) … → +7XXXXXXXXXX (регистрация сохраняет номер как ввели).
+const normPhone = (p) => { const d = p.replace(/\D/g, ''); return d.length === 11 && /^[78]/.test(d) ? `+7${d.slice(1)}` : d.length === 10 ? `+7${d}` : p; };
 
 export default function ProfilePage() {
   const { ready, isAuth, user, refreshUser, signOut, t } = useApp();
@@ -26,7 +28,7 @@ export default function ProfilePage() {
 
   const onSave = async (e) => {
     e.preventDefault();
-    const phone = form.phone.trim();
+    const phone = normPhone(form.phone.trim());
     if (phone && !isValidPhone(phone)) {
       setError(t('Телефон в формате +7XXXXXXXXXX', 'Телефон форматы: +7XXXXXXXXXX'));
       return;

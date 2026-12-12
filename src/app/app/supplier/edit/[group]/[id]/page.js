@@ -30,6 +30,7 @@ function initValues(fields, item) {
   const init = {};
   for (const f of fields) {
     let v = flat[f.name];
+    if ((v === null || v === undefined) && f.name === 'cost') v = flat.price; // programs: сервер хранит cost как price
     if (v === null || v === undefined) v = '';
     if (f.type === 'tel' && v) v = formatPhone(String(v));
     else if (f.type === 'bool') v = v === true || v === 'true';

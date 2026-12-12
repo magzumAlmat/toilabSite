@@ -472,12 +472,15 @@ export default function EventDetail() {
                     const unit = it.quantity > 0 ? Math.round(it.total / it.quantity) : it.total;
                     const obj = itemObjs[it.wiId];
                     const nm = obj ? getName(obj, lang === 'kz' ? meta.kz : meta.ru) : (lang === 'kz' ? meta.kz : meta.ru);
+                    const gone = it.wiId in itemObjs && !obj; // резолв прошёл, а услуги нет — поставщик её удалил
                     return (
                       <div key={it.wiId} style={{ background: '#fff', border: '1px solid rgba(212,196,176,0.6)', borderRadius: 12, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div style={{ width: 44, height: 44, borderRadius: 10, background: '#F1EBDD', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>{meta.icon}</div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, color: '#4A3F35', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nm}</div>
-                          <div style={{ fontSize: 12, color: '#8C7B6D' }}>{fmt(unit)} ₸ × {it.quantity}</div>
+                          {gone
+                            ? <div style={{ fontSize: 12, color: '#A33' }}>{t('Услуга удалена поставщиком', 'Қызметті жеткізуші жойды')}</div>
+                            : <div style={{ fontSize: 12, color: '#8C7B6D' }}>{fmt(unit)} ₸ × {it.quantity}</div>}
                           {obj && (
                             <button onClick={() => setDetail({ type: it.type, item: obj })}
                               style={{ border: 'none', background: 'none', color: '#B08D57', cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: '2px 0 0' }}>

@@ -53,7 +53,7 @@ export default function SupplierBookingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const today = toYMD(new Date());
+  const today = new Date().toLocaleDateString('sv-SE'); // локальная дата: toISOString до 05:00 Алматы давал вчера
   const [selectedDay, setSelectedDay] = useState(today);
   const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
 
